@@ -25,6 +25,35 @@ li { margin-bottom: 4px; }
 <h1>Changelog — أذكاري Adhkari</h1>
 <div class="bismillah">بِسْمِ ٱللَّٰهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div>
 
+<h2><span class="version-badge">v1.3.1</span> — <span class="date">2026-02-22</span></h2>
+
+<h3>🛡️ Block Browser Auto-Translation</h3>
+<ul>
+  <li>Added meta tags and attributes to prevent Chrome/browser auto-translation</li>
+  <li>Fixes: Chrome was auto-translating Arabic text into French, breaking the UI</li>
+  <li>Arabic dhikr text now always displays correctly regardless of browser language</li>
+</ul>
+
+<hr style="margin:24px 0;border:none;border-top:1px solid #ddd;">
+
+<h2><span class="version-badge">v1.3.0</span> — <span class="date">2026-02-22</span></h2>
+
+<h3>🔊 Speech Synthesis (Text-to-Speech)</h3>
+<ul>
+  <li>Added 🔊 speech buttons on every dhikr card (one per language)</li>
+  <li>Each button has a CSS flag icon showing which language will be spoken</li>
+  <li>Uses Web Speech API — works offline, processed locally by the browser</li>
+  <li>Arabic speech slightly slowed for clarity</li>
+  <li>Smart voice selection (tries multiple language codes per language)</li>
+  <li>Visual feedback: speaking button pulses with animation</li>
+  <li>Tap again to stop speech</li>
+  <li>Graceful fallback and error handling</li>
+  <li>Added FAQ entry about speech feature</li>
+  <li>Privacy preserved: no audio sent to any server</li>
+</ul>
+
+<hr style="margin:24px 0;border:none;border-top:1px solid #ddd;">
+
 <h2><span class="version-badge">v1.2.0</span> — <span class="date">2026-02-22</span></h2>
 
 <h3>🏳️ CSS Flags (Cross-platform)</h3>

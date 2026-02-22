@@ -1,8 +1,10 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" translate="no" class="notranslate">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="google" content="notranslate">
+<meta http-equiv="Content-Language" content="ar, en, fr">
 <title>أذكاري — Adhkari — Mes Invocations</title>
 <style>
 /* ═══════════════════════════════════════
@@ -541,6 +543,28 @@ body::before {
   background: var(--gold-light);
 }
 
+.dhikr-action-btn.speech-btn {
+  background: var(--blue);
+  color: var(--white);
+  border-color: var(--blue);
+}
+
+.dhikr-action-btn.speech-btn:hover {
+  background: var(--blue-light);
+  border-color: var(--blue-light);
+}
+
+.dhikr-action-btn.speech-btn.speaking {
+  background: var(--terracotta);
+  border-color: var(--terracotta);
+  animation: pulse-speak 1s ease infinite;
+}
+
+@keyframes pulse-speak {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.7; }
+}
+
 .dhikr-action-btn.fav-active {
   background: var(--terracotta);
   color: var(--white);
@@ -915,7 +939,7 @@ body::before {
 <!-- ═══ FOOTER ═══ -->
 <footer class="app-footer">
   <div class="footer-dua">اللَّهُمَّ انْفَعْنَا بِمَا عَلَّمْتَنَا</div>
-  <div>Adhkari v1.2.0 — Educational Islamic App for Kids</div>
+  <div>Adhkari v1.3.1 — Educational Islamic App for Kids</div>
   <div style="margin-top:4px; font-size:0.7rem; opacity:0.6;">
     Made with ❤️ &amp; تقوى — Local-first · Privacy-first
   </div>
@@ -1154,6 +1178,10 @@ const FAQ_DATA = [
   {
     q: { ar: 'هل بياناتي آمنة؟', en: 'Is my data safe?', fr: 'Mes données sont-elles en sécurité ?' },
     a: { ar: 'نعم! التطبيق لا يرسل أي بيانات لأي خادم. المفضلات محفوظة فقط على جهازك.', en: 'Yes! The app sends no data to any server. Favorites are saved only on your device.', fr: 'Oui ! L\'application n\'envoie aucune donnée à aucun serveur. Les favoris sont enregistrés uniquement sur votre appareil.' }
+  },
+  {
+    q: { ar: 'كيف تعمل القراءة الصوتية؟', en: 'How does the speech feature work?', fr: 'Comment fonctionne la lecture vocale ?' },
+    a: { ar: 'اضغط على زر 🔊 بجانب العلم لسماع الذكر بتلك اللغة. القراءة تتم محلياً عبر متصفحك بدون إنترنت. اضغط مرة أخرى لإيقاف القراءة.', en: 'Tap the 🔊 button next to a flag to hear the dhikr in that language. Speech is processed locally by your browser — no internet needed. Tap again to stop.', fr: 'Appuyez sur le bouton 🔊 à côté d\'un drapeau pour écouter le dhikr dans cette langue. La synthèse vocale est traitée localement par votre navigateur — pas besoin d\'internet. Appuyez à nouveau pour arrêter.' }
   }
 ];
 
@@ -1258,6 +1286,15 @@ function createDhikrCard(item, idx, catId) {
     <div class="dhikr-source">${s.source} ${item.source}</div>
     ${item.repeat > 0 ? `<span class="dhikr-repeat">${s.repeat} ${item.repeat} ${s.times}</span>` : ''}
     <div class="dhikr-actions">
+      <button class="dhikr-action-btn speech-btn" onclick="speakDhikr('${catId}', ${idx}, 'ar', this)" title="🔊 Arabic">
+        🔊 <span class="flag flag-sm flag-dz"></span>
+      </button>
+      <button class="dhikr-action-btn speech-btn" onclick="speakDhikr('${catId}', ${idx}, 'en', this)" title="🔊 English">
+        🔊 <span class="flag flag-sm flag-gb"></span>
+      </button>
+      <button class="dhikr-action-btn speech-btn" onclick="speakDhikr('${catId}', ${idx}, 'fr', this)" title="🔊 Français">
+        🔊 <span class="flag flag-sm flag-fr"></span>
+      </button>
       <button class="dhikr-action-btn ${isFav ? 'fav-active' : ''}" onclick="toggleFav('${favId}', this)">
         ${isFav ? '⭐' : '☆'} ${s.nav_fav}
       </button>
@@ -1390,6 +1427,90 @@ function showToast(msg) {
   toast.textContent = msg;
   toast.classList.add('show');
   setTimeout(() => toast.classList.remove('show'), 2200);
+}
+
+// ─── SPEECH SYNTHESIS ───
+let currentSpeakingBtn = null;
+
+const SPEECH_LANGS = {
+  ar: ['ar-SA', 'ar-DZ', 'ar-EG', 'ar'],
+  en: ['en-GB', 'en-US', 'en'],
+  fr: ['fr-FR', 'fr']
+};
+
+function speakDhikr(catId, idx, lang, btn) {
+  const items = ADHKAR[catId];
+  if (!items || !items[idx]) return;
+  const text = items[idx][lang];
+  if (!text) return;
+  speakText(text, lang, btn);
+}
+
+function speakText(text, lang, btn) {
+  if (!('speechSynthesis' in window)) {
+    showToast(currentLang === 'ar' ? '⚠️ المتصفح لا يدعم القراءة الصوتية' :
+              currentLang === 'fr' ? '⚠️ Votre navigateur ne supporte pas la synthèse vocale' :
+              '⚠️ Your browser does not support speech synthesis');
+    return;
+  }
+
+  // If already speaking, stop
+  if (speechSynthesis.speaking) {
+    speechSynthesis.cancel();
+    if (currentSpeakingBtn) {
+      currentSpeakingBtn.classList.remove('speaking');
+    }
+    // If same button clicked, just stop
+    if (currentSpeakingBtn === btn) {
+      currentSpeakingBtn = null;
+      return;
+    }
+  }
+
+  const utterance = new SpeechSynthesisUtterance(text);
+
+  // Find best matching voice
+  const voices = speechSynthesis.getVoices();
+  const langCodes = SPEECH_LANGS[lang] || [lang];
+  let selectedVoice = null;
+
+  for (const code of langCodes) {
+    selectedVoice = voices.find(v => v.lang.startsWith(code));
+    if (selectedVoice) break;
+  }
+
+  if (selectedVoice) {
+    utterance.voice = selectedVoice;
+  }
+
+  utterance.lang = langCodes[0];
+  utterance.rate = lang === 'ar' ? 0.85 : 0.9;
+  utterance.pitch = 1;
+
+  // Visual feedback
+  btn.classList.add('speaking');
+  currentSpeakingBtn = btn;
+
+  utterance.onend = () => {
+    btn.classList.remove('speaking');
+    currentSpeakingBtn = null;
+  };
+
+  utterance.onerror = () => {
+    btn.classList.remove('speaking');
+    currentSpeakingBtn = null;
+    showToast(currentLang === 'ar' ? '⚠️ خطأ في القراءة الصوتية' :
+              currentLang === 'fr' ? '⚠️ Erreur de synthèse vocale' :
+              '⚠️ Speech synthesis error');
+  };
+
+  speechSynthesis.speak(utterance);
+}
+
+// Preload voices (some browsers need this)
+if ('speechSynthesis' in window) {
+  speechSynthesis.getVoices();
+  speechSynthesis.onvoiceschanged = () => speechSynthesis.getVoices();
 }
 </script>
 </body>
